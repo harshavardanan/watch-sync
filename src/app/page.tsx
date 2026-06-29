@@ -22,7 +22,7 @@ export default function Home() {
       if ("error" in res) return setError(res.error);
       sessionStorage.setItem("ws-name", userName.trim());
       sessionStorage.setItem("ws-joined", res.code);
-      router.push(`/room/${res.code}`);
+      router.push(`/room?code=${res.code}`);
     });
   };
 
@@ -37,7 +37,7 @@ export default function Home() {
       if ("error" in res) return setError(res.error);
       sessionStorage.setItem("ws-name", userName.trim());
       sessionStorage.setItem("ws-joined", joinCode.trim());
-      router.push(`/room/${joinCode.trim()}`);
+      router.push(`/room?code=${joinCode.trim()}`);
     });
   };
 

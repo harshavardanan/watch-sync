@@ -1,18 +1,26 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { Suspense, useEffect, useState, useCallback, useRef } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { getSocket, useSocketEvent } from "@/hooks/useSocket";
 import { User, ChatMessage, RoomState } from "@/types";
 import UserList from "@/components/UserList";
-import Chat from "../../../../Chat";
+import Chat from "../../../Chat";
 
-// ReactPlayer must be client-only
 const VideoPlayer = dynamic(() => import("@/components/VideoPlayer"), { ssr: false });
 
 export default function RoomPage() {
-  const { code } = useParams<{ code: string }>();
+  return (
+    <Suspense>
+      <RoomInner />
+    </Suspense>
+  );
+}
+
+function RoomInner() {
+  const searchParams = useSearchParams();
+  const code = searchParams.get("code") ?? "";
   const router = useRouter();
 
   const [users, setUsers] = useState<User[]>([]);
@@ -28,6 +36,8 @@ export default function RoomPage() {
   const joinedRef = useRef(false);
 
   useEffect(() => {
+    if (!code) { router.replace("/"); return; }
+
     const socket = getSocket();
     const name = sessionStorage.getItem("ws-name");
 
@@ -55,7 +65,6 @@ export default function RoomPage() {
       if (alreadyJoined) {
         socket.emit("get-room", { code }, (res: { room: RoomState } | { error: string }) => {
           if ("error" in res) {
-            // Room expired; fall back to join
             socket.emit("join-room", { code, userName: name }, (r: { success: true; room: RoomState } | { error: string }) => {
               if ("error" in r) { alert(r.error); router.replace("/"); return; }
               applyRoom(r.room);
@@ -147,7 +156,6 @@ export default function RoomPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Header */}
       <header className="flex items-center gap-4 px-5 py-3 border-b border-[#1a1a24] bg-[#111118] shrink-0">
         <button onClick={() => router.push("/")} className="text-slate-500 hover:text-white transition-colors">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -178,11 +186,8 @@ export default function RoomPage() {
         </div>
       </header>
 
-      {/* Main area */}
       <div className="flex flex-1 min-h-0">
-        {/* Video + URL bar */}
         <div className="flex-1 flex flex-col p-4 gap-4 min-w-0">
-          {/* URL input */}
           <div className="flex gap-2">
             <input
               type="text"
@@ -200,7 +205,6 @@ export default function RoomPage() {
             </button>
           </div>
 
-          {/* Player */}
           <VideoPlayer
             url={videoUrl}
             playing={playing}
@@ -211,9 +215,7 @@ export default function RoomPage() {
           />
         </div>
 
-        {/* Sidebar */}
         <div className="w-72 shrink-0 border-l border-[#1a1a24] bg-[#111118] flex flex-col">
-          {/* Sidebar tabs */}
           <div className="flex border-b border-[#1a1a24] p-2 gap-1 shrink-0">
             {(["chat", "users"] as const).map((t) => (
               <button
