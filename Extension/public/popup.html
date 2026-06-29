@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SyncRoom</title>
+  <link rel="stylesheet" href="popup.css" />
+  <style>
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    body { min-width: 320px; max-width: 420px; }
+    #screen-login { height: 100%; }
+    #screen-room { height: 100%; }
+    #panel-chat { min-height: 0; }
+    #chat-messages { flex: 1; min-height: 0; max-height: none !important; min-height: unset !important; }
+    #panel-users { max-height: none !important; flex: 1; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="bg-[#0a0a0f] text-[#e2e2f0] flex flex-col font-sans text-sm">
+
+  <!-- Screen 1: Login -->
+  <div id="screen-login" class="flex flex-col h-full p-5 gap-4">
+    <!-- Header -->
+    <div class="flex items-center gap-2.5 py-1">
+      <svg width="22" height="22" viewBox="0 0 36 36" fill="none">
+        <circle cx="18" cy="18" r="18" fill="#7c6fff" fill-opacity="0.15"/>
+        <path d="M14 12l10 6-10 6V12z" fill="#7c6fff"/>
+        <circle cx="26" cy="12" r="3" fill="#9b8fff"/>
+        <circle cx="10" cy="24" r="3" fill="#9b8fff"/>
+      </svg>
+      <span class="text-white font-bold text-base tracking-tight">SyncRoom</span>
+      <span class="ml-auto text-[10px] text-slate-600 font-mono" id="status-dot-login">
+        <span class="inline-block w-1.5 h-1.5 rounded-full bg-slate-700 mr-1"></span>disconnected
+      </span>
+    </div>
+
+    <div>
+      <label class="block text-xs text-slate-400 mb-1.5">Your name</label>
+      <input id="input-name" type="text" placeholder="e.g. Alex"
+        class="w-full bg-[#111118] border border-[#222230] rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-[#7c6fff] transition-colors" />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <button id="btn-create"
+        class="w-full bg-[#7c6fff] hover:bg-[#9b8fff] text-white font-semibold py-2.5 rounded-xl transition-colors text-sm">
+        Create Room
+      </button>
+      <div class="flex items-center gap-2 text-slate-600 text-xs">
+        <div class="flex-1 h-px bg-[#222230]"></div>or join<div class="flex-1 h-px bg-[#222230]"></div>
+      </div>
+      <div class="flex gap-2">
+        <input id="input-code" type="text" placeholder="6-digit code" maxlength="6"
+          class="flex-1 bg-[#111118] border border-[#222230] rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-[#7c6fff] transition-colors tracking-widest font-mono" />
+        <button id="btn-join"
+          class="bg-[#1a1a24] hover:bg-[#222230] border border-[#222230] text-white px-4 py-2.5 rounded-xl transition-colors text-sm font-medium whitespace-nowrap">
+          Join
+        </button>
+      </div>
+    </div>
+
+    <p id="login-error" class="text-red-400 text-xs hidden"></p>
+
+    <div class="mt-auto text-center text-xs text-slate-700">
+      Open the same site on all devices, then share the code.
+    </div>
+  </div>
+
+  <!-- Screen 2: Room -->
+  <div id="screen-room" class="hidden flex-col">
+    <!-- Room header -->
+    <div class="flex items-center gap-2 px-4 py-3 border-b border-[#1a1a24] bg-[#111118] shrink-0">
+      <svg width="16" height="16" viewBox="0 0 36 36" fill="none">
+        <path d="M14 12l10 6-10 6V12z" fill="#7c6fff"/>
+      </svg>
+      <span class="font-bold text-white text-sm">SyncRoom</span>
+      <div class="flex-1"></div>
+      <!-- Connection dot -->
+      <div class="flex items-center gap-1.5">
+        <div id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-slate-600"></div>
+        <span id="conn-label" class="text-[10px] text-slate-500">connecting</span>
+      </div>
+      <!-- Room code -->
+      <button id="btn-copy-code" class="flex items-center gap-1.5 bg-[#1a1a24] hover:bg-[#222230] border border-[#222230] px-2.5 py-1 rounded-lg transition-colors ml-1">
+        <span id="room-code-display" class="font-mono text-xs font-bold text-[#7c6fff] tracking-widest"></span>
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-slate-500">
+          <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+        </svg>
+      </button>
+      <!-- Leave -->
+      <button id="btn-leave" title="Leave room" class="text-slate-600 hover:text-red-400 transition-colors ml-1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex border-b border-[#1a1a24] bg-[#111118] shrink-0">
+      <button id="tab-chat" data-tab="chat"
+        class="flex-1 py-2 text-xs font-medium transition-colors text-white border-b-2 border-[#7c6fff]">Chat</button>
+      <button id="tab-users" data-tab="users"
+        class="flex-1 py-2 text-xs font-medium transition-colors text-slate-500 border-b-2 border-transparent">
+        People (<span id="user-count">0</span>)
+      </button>
+    </div>
+
+    <!-- Chat panel -->
+    <div id="panel-chat" class="flex flex-col flex-1 min-h-0">
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+      <div class="flex gap-2 p-3 border-t border-[#1a1a24] shrink-0">
+        <button id="btn-share-url" title="Share this page with the room"
+          class="bg-[#1a1a24] hover:bg-[#222230] border border-[#222230] text-slate-400 hover:text-[#7c6fff] px-2.5 py-2 rounded-xl transition-colors shrink-0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/>
+          </svg>
+        </button>
+        <input id="chat-input" type="text" placeholder="Say something..."
+          class="flex-1 bg-[#0a0a0f] border border-[#222230] rounded-xl px-3 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-[#7c6fff] transition-colors" />
+        <button id="btn-send-chat"
+          class="bg-[#7c6fff] hover:bg-[#9b8fff] text-white px-3 py-2 rounded-xl transition-colors shrink-0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Users panel -->
+    <div id="panel-users" class="hidden flex-1 p-4 overflow-y-auto">
+      <ul id="user-list" class="space-y-2.5"></ul>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

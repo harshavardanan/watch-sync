@@ -1,0 +1,21 @@
+# Next.js
+.next/
+out/
+
+# Dependencies
+node_modules/
+server/node_modules/
+Extension/node_modules/
+
+# Environment — never commit secrets
+.env
+.env.local
+.env*.local
+
+# Build output
+Extension/dist/
+server/dist/
+.server-build/
+
+# OS
+.DS_Store
